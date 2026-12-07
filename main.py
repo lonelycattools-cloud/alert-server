@@ -742,6 +742,18 @@ def _fetch_neptun_threats() -> Dict[str, Any]:
             raw = resp.json()
             threats = []
             for t in raw.get("threats", []):
+                if t.get("displayHidden") is True:
+                    continue
+                if t.get("areaOnly") is True:
+                    continue
+                st = str(t.get("status") or "active").lower()
+                if st == "resolved":
+                    continue
+                if t.get("downedAt"):
+                    continue
+                t_type = str(t.get("type") or "uav").lower()
+                if t_type in ("mig31k", "avia"):
+                    continue
                 lat = t.get("lat")
                 lon = t.get("lon")
                 if lat is None or lon is None:

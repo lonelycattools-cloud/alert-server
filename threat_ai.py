@@ -341,7 +341,8 @@ class ThreatTrackerAI:
 
                 # If radar history is not available (< 2 points), compute authentic flight path
                 # from where the drone entered Ukrainian airspace along its reverse heading
-                if len(pts) < 2 and course_deg > 0:
+                # (Never synthesize curved UAV trails for ballistics or KABs)
+                if len(pts) < 2 and course_deg > 0 and threat_type not in ("ballistic", "kab"):
                     border_dist = calculate_border_entry_distance(lat, lon, course_deg)
                     back_brng = (course_deg + 180.0) % 360.0
                     steps = max(3, min(10, int(border_dist / 14.0)))
@@ -399,8 +400,12 @@ class ThreatTrackerAI:
                 matched_track_ids.add(new_id)
 
             # Generate forecast & threat target assessment
-            target_eval = assess_threat_target(lat, lon, course_deg)
-            pred_path = generate_predicted_path(lat, lon, course_deg, speed_kmh=track["speed_kmh"])
+            if threat_type in ("ballistic", "kab"):
+                target_eval = "Загроза балістики" if threat_type == "ballistic" else "Керована авіабомба"
+                pred_path = []
+            else:
+                target_eval = assess_threat_target(lat, lon, course_deg)
+                pred_path = generate_predicted_path(lat, lon, course_deg, speed_kmh=track["speed_kmh"])
 
             threat_copy = dict(threat)
             threat_copy["courseDeg"] = course_deg
