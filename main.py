@@ -671,6 +671,7 @@ def root():
             "/api/radar",
             "/api/alerts/history",
             "/version.json",
+            "/app-ads.txt",
             "/AlertScreensaver.apk",
             "/Alert-Mobile.apk",
             "/AlertScreensaver-Premium.apk",
@@ -678,6 +679,23 @@ def root():
             "/Alert-GooglePlay.apk"
         ]
     }
+
+@app.api_route("/app-ads.txt", methods=["GET", "HEAD"])
+def app_ads_txt() -> Response:
+    """Authorized Digital Sellers (IAB app-ads.txt) for Google AdMob verification."""
+    return Response(
+        content="google.com, pub-6959402431263958, DIRECT, f08c47fec0942fa0\n",
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=3600"}
+    )
+
+@app.api_route("/robots.txt", methods=["GET", "HEAD"])
+def robots_txt() -> Response:
+    """Explicitly allow Google-adstxt and standard crawlers."""
+    return Response(
+        content="User-agent: Google-adstxt\nDisallow:\n\nUser-agent: *\nAllow: /\n",
+        media_type="text/plain; charset=utf-8"
+    )
 
 @app.get("/health")
 def health():
