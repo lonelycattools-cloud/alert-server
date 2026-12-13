@@ -697,6 +697,44 @@ def robots_txt() -> Response:
         media_type="text/plain; charset=utf-8"
     )
 
+@app.api_route("/privacy", methods=["GET", "HEAD"])
+def privacy_policy() -> Response:
+    """Privacy Policy page for Google Play Console & AdMob compliance."""
+    html = """<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Політика конфіденційності — Де шахед? + Заставка для ТВ</title>
+<style>
+body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1e293b; background: #f8fafc; }
+h1, h2 { color: #0f172a; }
+.card { background: #ffffff; border-radius: 12px; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Політика конфіденційності (Privacy Policy)</h1>
+<p><strong>Додаток:</strong> Де шахед? + Заставка для ТВ (<code>com.alertscreensaver.tv</code>)<br>
+<strong>Розробник:</strong> Inna Avram (LonelyCat Tools)<br>
+<strong>Контакт:</strong> <a href="mailto:lonelycattools@gmail.com">lonelycattools@gmail.com</a></p>
+
+<h2>1. Збір та використання даних</h2>
+<p>Додаток не потребує реєстрації та не збирає особисті облікові дані користувачів. Дані про обрані регіони, міста чи налаштування сповіщень зберігаються локально на вашому пристрої.</p>
+
+<h2>2. Геолокація</h2>
+<p>Якщо ви надаєте дозвіл на визначення місцезнаходження, координати використовуються локально на пристрої виключно для розрахунку відстані до повітряних загроз і підказки вашого району/області. Координати не продаються третім особам.</p>
+
+<h2>3. Реклама (Google AdMob)</h2>
+<p>Версія додатка з Google Play може відображати рекламні оголошення через <strong>Google AdMob</strong>. Для показу, обмеження частоти показів та аналітики ефективності Google AdMob може використовувати рекламний ідентифікатор пристрою (Google Advertising ID) та технічні дані (IP-адресу, тип пристрою). Детальніше: <a href="https://policies.google.com/technologies/ads">Політика Google щодо реклами</a>.</p>
+
+<h2>4. Контакти</h2>
+<p>З усіх питань щодо конфіденційності звертайтесь на електронну пошту: <a href="mailto:lonelycattools@gmail.com">lonelycattools@gmail.com</a>.</p>
+</div>
+</body>
+</html>"""
+    return Response(content=html, media_type="text/html; charset=utf-8")
+
 @app.get("/health")
 def health():
     with _cache_lock:
