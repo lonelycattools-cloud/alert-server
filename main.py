@@ -9,7 +9,10 @@ import os
 import sys
 import time
 import json
+import hmac
+import uuid
 import base64
+import hashlib
 import logging
 import datetime
 import urllib.parse
@@ -59,7 +62,7 @@ def _d(enc_b64: str, key: int = 0x5A) -> str:
 # Encrypted endpoints (obfuscated from automated crawlers and plain searches)
 _SRC_PRIMARY = "Mi4uKilgdXUsOz4zNzE2Mzc/NDE1dDk1N3U3Oyp1KS47Li8pPyl0MCk1NA=="
 _SRC_BACKUP1 = "Mi4uKilgdXUvODM2NjM0PXQ0Py50Lzt1Oz8oMzs2OzY/KC4pdQ=="
-_SRC_BACKUP2 = "Mi4uKilgdXU7Nj8oLil0MzR0Lzt1OyozdSkuOy4/KQ=="
+_SRC_BACKUP2 = "Mi4uKilgdXUpMyg/NHQqKnQvO3U7KjN1LGl1OzY/KC4p"
 _SRC_RADAR   = "Mi4uKilgdXUoOz47KHQrLzM5MXQvO3U7KjN3aGpobHdqY3dqa3UzNDw1KDc7LjM1NHQqMio="
 _SRC_NEPTUN  = "Mi4uKilgdXU0PyouLzR0MzR0Lzt1OyozdSxrdS4yKD87Lik="
 _SRC_HISTORY = "Mi4uKilgdXUpMyg/NHQqKnQvO3U7KjN1LGl1OzY/KC4pdSg/PTM1NBIzKS41KCM="
@@ -336,8 +339,8 @@ def _handle_source_failure(source_key: str, error_msg: str):
         failures = state["failures"]
         if state["failures"] >= 3:
             state["is_down"] = True
-            # Cooldown: 1800s (30 min) between notifications for same source
-            if now - state["last_alert_time"] > 1800.0:
+            # Cooldown: 21600s (6 hours) between repeated notifications for same ongoing outage
+            if now - state["last_alert_time"] > 21600.0:
                 state["last_alert_time"] = now
                 send_alert = True
 
@@ -458,7 +461,29 @@ def _fetch_source(url_enc: str, timeout: float = 2.0) -> Optional[Dict[str, Any]
         url = _d(url_enc)
         resp = _HTTP_SESSION.get(url, timeout=timeout, headers={"User-Agent": "AlertUA/2.0"})
         if resp.status_code == 200:
-            return resp.json()
+            data = resp.json()
+            if isinstance(data, list):
+                # Normalize siren v3 active alerts array into states dict (State-level entries only)
+                states_map: Dict[str, Any] = {}
+                for item in data:
+                    if not isinstance(item, dict) or item.get("regionType") != "State":
+                        continue
+                    r_name = (item.get("regionName") or "").strip()
+                    if not r_name:
+                        continue
+                    if "Автономна Республіка Крим" in r_name:
+                        r_name = "АР Крим"
+                    elif r_name == "Київ":
+                        r_name = "м. Київ"
+                    elif r_name == "м. Севастополь":
+                        r_name = "Севастополь"
+                    states_map[r_name] = {
+                        "enabled": bool(item.get("activeAlerts")),
+                        "alert_level": "red",
+                        "enabled_at": item.get("lastUpdate") or ""
+                    }
+                return {"states": states_map} if states_map else None
+            return data if isinstance(data, dict) else None
     except Exception as e:
         logger.debug(f"Source fetch error: {e}")
     return None
@@ -936,44 +961,93 @@ async def proxy_radar(request: Request, source: Optional[str] = None):
         url = _d(_SRC_RADAR)
         resp = _HTTP_SESSION.post(
             url,
-            data=body if body else None,
+            data=body if body else _build_fluger_probe_body(),
             headers={
                 "Content-Type": "application/x-www-form-urlencoded",
-                "User-Agent": "okhttp/4.12.0"
+                "User-Agent": "okhttp/4.12.0",
+                "Accept-Encoding": "gzip"
             },
             timeout=5.0
         )
         resp_bytes = resp.content
-        if not resp_bytes or len(resp_bytes) < 5:
-            # Source F returned empty response or dead upstream: fallback to Source N
-            logger.info("Source F returned empty bytes; falling back to Source N")
+        if resp.status_code != 200 or not resp_bytes or len(resp_bytes) < 5:
+            logger.info(f"Source F returned HTTP {resp.status_code}; falling back to Source N")
             return JSONResponse(content=_fetch_neptun_threats())
 
         if len(resp_bytes) >= 2 and resp_bytes[:2] == b'\x1f\x8b':
             import gzip
             resp_bytes = gzip.decompress(resp_bytes)
+
+        try:
+            parsed_f = json.loads(resp_bytes.decode("utf-8", errors="replace"))
+        except Exception:
+            parsed_f = None
+        if not isinstance(parsed_f, dict) or "radar" not in parsed_f:
+            logger.info("Source F returned non-radar payload; falling back to Source N")
+            return JSONResponse(content=_fetch_neptun_threats())
+
         _handle_source_success("source_f")
         return Response(content=resp_bytes, media_type="application/json")
     except Exception as e:
         logger.warning(f"Radar proxy failed: {e}")
-        _handle_source_failure("source_f", str(e))
         return JSONResponse(content=_fetch_neptun_threats())
 
 # -------------------------------------------------------------
 # Background Probes & Service Status Endpoints
 # -------------------------------------------------------------
+_last_source_f_probe_time = 0.0
+
+def _build_fluger_probe_body() -> str:
+    """Builds a valid Fibonacci-HMAC signed probe request matching the mobile app protocol."""
+    payload = json.dumps(
+        {"lat": 50.45, "lng": 30.52, "fcmToken": f"probe_fcm_{uuid.uuid4().hex}", "background": False},
+        separators=(",", ":")
+    )
+    pkg = base64.b64encode(payload.encode("utf-8")).decode("ascii")
+    fib = [0, 1]
+    while fib[-1] + fib[-2] < len(pkg):
+        fib.append(fib[-1] + fib[-2])
+    fib_key = "".join(pkg[i] for i in fib if i < len(pkg))
+    sig = base64.b64encode(
+        hmac.new(fib_key.encode("utf-8"), pkg.encode("utf-8"), hashlib.sha256).digest()
+    ).decode("ascii")
+    return f"package={urllib.parse.quote(pkg, safe='')}&signature={urllib.parse.quote(sig, safe='')}"
+
 def _probe_source_f() -> bool:
+    global _last_source_f_probe_time
+    now = time.time()
+    with _health_lock:
+        is_waf_blocked = _source_health["source_f"].get("status") == "WAF_BLOCKED_ON_RENDER"
+    # Back off to once per 15 min if Render datacenter IP is WAF-blocked (avoid hammering Cloudflare)
+    if is_waf_blocked and (now - _last_source_f_probe_time < 900.0):
+        return False
+    _last_source_f_probe_time = now
+
     try:
         url = _d(_SRC_RADAR)
         resp = _HTTP_SESSION.post(
             url,
-            data="radar%5B1%5D=1",
+            data=_build_fluger_probe_body(),
             headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "okhttp/4.12.0"},
             timeout=6.0
         )
         if resp.status_code == 200 and len(resp.content) > 5:
-            _handle_source_success("source_f")
-            return True
+            try:
+                parsed = resp.json()
+                if isinstance(parsed, dict) and "radar" in parsed:
+                    _handle_source_success("source_f")
+                    return True
+            except Exception:
+                pass
+        if resp.status_code == 403:
+            # Render AWS IP is blocked by upstream WAF while client apps connect directly; do not spam false outage alerts
+            with _health_lock:
+                st = _source_health["source_f"]
+                st["is_down"] = False
+                st["failures"] = 0
+                st["last_error"] = "HTTP 403 (Datacenter IP WAF block on Render; clients connect directly)"
+                st["status"] = "WAF_BLOCKED_ON_RENDER"
+            return False
         _handle_source_failure("source_f", f"HTTP {resp.status_code}")
         return False
     except Exception as e:
@@ -1002,17 +1076,18 @@ def _probe_source_n() -> bool:
         return False
 
 def _probe_source_alarms() -> bool:
-    try:
-        url = _d(_SRC_PRIMARY)
-        resp = _HTTP_SESSION.get(url, timeout=5.0, headers={"User-Agent": "AlertUA/2.0"})
-        if resp.status_code == 200 and resp.json():
-            _handle_source_success("source_alarms")
-            return True
-        _handle_source_failure("source_alarms", f"HTTP {resp.status_code}")
-        return False
-    except Exception as e:
-        _handle_source_failure("source_alarms", str(e))
-        return False
+    last_err = "Unknown error"
+    for src_enc in (_SRC_PRIMARY, _SRC_BACKUP1, _SRC_BACKUP2):
+        try:
+            data = _fetch_source(src_enc, timeout=5.0)
+            if isinstance(data, dict) and data.get("states"):
+                _handle_source_success("source_alarms")
+                return True
+            last_err = "Empty states"
+        except Exception as e:
+            last_err = str(e)
+    _handle_source_failure("source_alarms", last_err)
+    return False
 
 def _health_monitor_worker():
     """Background monitoring thread that probes all upstream sources every 60 seconds."""
