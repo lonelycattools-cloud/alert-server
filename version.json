@@ -25,39 +25,39 @@
     "download_url": "https://cdn.jsdelivr.net/gh/danilpromsiz-byte/showhub-server@main/mediacenter/static/ShowHub-PC.zip"
   },
   "alert_screensaver": {
-    "version_name": "1.6.9",
-    "version_code": 167,
+    "version_name": "1.6.12",
+    "version_code": 170,
     "download_url": "https://raw.githubusercontent.com/lonelycattools-cloud/alert-server/main/AlertScreensaver.apk",
     "apk_url": "/AlertScreensaver.apk",
-    "changelog": "v1.6.9 (build 167): 1. Виправлено завищену кількість БПЛА (точна фільтрація дублікатів, усунено 4-кратне множення та фантомний шлейф). 2. Окремий алгоритм і маркери для балістики, крилатих ракет, КАБів і FPV. 3. Голосове озвучування конкретно обраного району чи міста українською (TTS)."
+    "changelog": "v1.6.12 (build 170): Оптимізація джерел тривог і радарів (прямий маршрут для Флюгера, резерви на Render, захист від лімітів Cloudflare) + усі виправлення стабільності FGS/OOM."
   },
   "alert_mobile": {
-    "version_name": "1.6.9",
-    "version_code": 167,
+    "version_name": "1.6.12",
+    "version_code": 170,
     "download_url": "https://raw.githubusercontent.com/lonelycattools-cloud/alert-server/main/Alert-Mobile.apk",
     "apk_url": "/Alert-Mobile.apk",
-    "changelog": "v1.6.9 (build 167): 1. Виправлено завищену кількість БПЛА (точна фільтрація дублікатів, усунено 4-кратне множення та фантомний шлейф). 2. Окремий алгоритм і маркери для балістики, крилатих ракет, КАБів і FPV. 3. Голосове озвучування конкретно обраного району чи міста українською (TTS)."
+    "changelog": "v1.6.12 (build 170): Оптимізація джерел тривог і радарів (прямий маршрут для Флюгера, резерви на Render, захист від лімітів Cloudflare) + усі виправлення стабільності FGS/OOM."
   },
   "alert_screensaver_premium": {
-    "version_name": "1.6.9",
-    "version_code": 167,
+    "version_name": "1.6.12",
+    "version_code": 170,
     "download_url": "https://raw.githubusercontent.com/lonelycattools-cloud/alert-server/main/AlertScreensaver-Premium.apk",
     "apk_url": "/AlertScreensaver-Premium.apk",
-    "changelog": "v1.6.9 (build 167): 1. Виправлено завищену кількість БПЛА (точна фільтрація дублікатів, усунено 4-кратне множення та фантомний шлейф). 2. Окремий алгоритм і маркери для балістики, крилатих ракет, КАБів і FPV. 3. Голосове озвучування конкретно обраного району чи міста українською (TTS)."
+    "changelog": "v1.6.12 (build 170): Оптимізація джерел тривог і радарів (прямий маршрут для Флюгера, резерви на Render, захист від лімітів Cloudflare) + усі виправлення стабільності FGS/OOM."
   },
   "alert_mobile_premium": {
-    "version_name": "1.6.9",
-    "version_code": 167,
+    "version_name": "1.6.12",
+    "version_code": 170,
     "download_url": "https://raw.githubusercontent.com/lonelycattools-cloud/alert-server/main/Alert-Mobile-Premium.apk",
     "apk_url": "/Alert-Mobile-Premium.apk",
-    "changelog": "v1.6.9 (build 167): 1. Виправлено завищену кількість БПЛА (точна фільтрація дублікатів, усунено 4-кратне множення та фантомний шлейф). 2. Окремий алгоритм і маркери для балістики, крилатих ракет, КАБів і FPV. 3. Голосове озвучування конкретно обраного району чи міста українською (TTS)."
+    "changelog": "v1.6.12 (build 170): Оптимізація джерел тривог і радарів (прямий маршрут для Флюгера, резерви на Render, захист від лімітів Cloudflare) + усі виправлення стабільності FGS/OOM."
   },
   "alert_googleplay": {
-    "version_name": "1.6.8",
-    "version_code": 166,
+    "version_name": "1.6.11",
+    "version_code": 169,
     "download_url": "market://details?id=com.alertscreensaver.tv",
     "apk_url": "market://details?id=com.alertscreensaver.tv",
-    "changelog": "v1.6.8 (build 166): Плавне перетягування і масштабування карти (60/120 FPS), ізоляція оновлень через Google Play Store, оптимізація мережі."
+    "changelog": "v1.6.11 (build 169): Виправлення стабільності (FGS timeout, OutOfMemoryError у кеші траєкторій) та інтеграція AdMob."
   },
   "ads": {
     "enabled": false,
